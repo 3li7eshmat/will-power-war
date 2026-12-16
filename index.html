@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="حرب الإرادة (Willpower War) - معركة يومية لبناء قوة الإرادة وهزيمة التسويف والفتور" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="حرب الإرادة" />
+  <title>حرب الإرادة | Willpower War</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-right" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-left" aria-hidden="true"></div>
+
+  <!-- شاشة التحميل الأولية (حتى يتم التحقق من الجلسة) -->
+  <div class="boot-screen" id="boot-screen" role="status" aria-live="polite">
+    <div class="boot-emblem" aria-hidden="true">⚔️</div>
+    <div class="boot-text">جارٍ تجهيز ساحة المعركة…</div>
+  </div>
+
+  <!-- ==================== شاشة تسجيل الدخول / إنشاء حساب ==================== -->
+  <div class="auth-screen hidden" id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-emblem" aria-hidden="true">⚔️</div>
+        <h1 class="auth-title">حرب الإرادة</h1>
+        <p class="auth-subtitle">سجّل الدخول لحفظ تقدّمك ومزامنته بين أجهزتك</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="وضع الدخول">
+        <button type="button" class="auth-tab active" id="auth-tab-login" data-auth-tab="login" role="tab" aria-selected="true">
+          تسجيل الدخول
+        </button>
+        <button type="button" class="auth-tab" id="auth-tab-signup" data-auth-tab="signup" role="tab" aria-selected="false">
+          إنشاء حساب جديد
+        </button>
+      </div>
+
+      <form class="auth-form" id="auth-form" novalidate>
+        <label class="field-group" for="auth-email">
+          <span>البريد الإلكتروني</span>
+          <input
+            type="email"
+            id="auth-email"
+            class="text-input"
+            dir="ltr"
+            autocomplete="email"
+            inputmode="email"
+            placeholder="you@example.com"
+            required
+          />
+        </label>
+
+        <label class="field-group" for="auth-password">
+          <span>كلمة المرور</span>
+          <input
+            type="password"
+            id="auth-password"
+            class="text-input"
+            dir="ltr"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            minlength="6"
+            required
+          />
+        </label>
+
+        <p class="auth-feedback auth-error hidden" id="auth-error" role="alert"></p>
+        <p class="auth-feedback auth-success hidden" id="auth-success" role="status"></p>
+
+        <button type="submit" class="btn btn-primary-action auth-submit" id="auth-submit-btn">
+          دخول المعركة
+        </button>
+      </form>
+
+      <p class="auth-hint" id="auth-hint">إنشاء حساب جديد يتطلب كلمة مرور من 6 أحرف على الأقل.</p>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="app-shell">
+    <!-- ==================== 1. مركز القيادة (Command Center) ==================== -->
+    <header class="command-center card" id="command-center">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-emblem" aria-hidden="true">⚔️</div>
+          <div>
+            <h1 class="brand-title">حرب الإرادة <span class="brand-sub">Willpower War</span></h1>
+            <div class="datetime-row">
+              <span class="brand-date" id="current-date-label">اليوم</span>
+              <span class="datetime-sep" aria-hidden="true">•</span>
+              <span class="live-clock" id="live-clock-label" dir="ltr">00:00:00</span>
+              <span class="midnight-badge" title="يتم إنهاء اليوم وحفظ السجل تلقائياً عند 12:00 منتصف الليل">⏳ إغلاق تلقائي 12:00 ص</span>
+              <span class="sync-status" id="sync-status" data-state="connecting" role="status" aria-live="polite" title="حالة المزامنة مع السحابة">
+                <span class="sync-dot" aria-hidden="true"></span>
+                <span class="sync-text" id="sync-status-text">جارٍ الاتصال بالسحابة…</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" class="btn btn-ghost hidden" id="install-pwa-btn" title="تثبيت التطبيق على الجهاز">
+            📲 تثبيت التطبيق
+          </button>
+          <span class="user-chip hidden" id="user-email-label" title="الحساب الحالي"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="logout-btn" title="تسجيل الخروج من الحساب">
+            🚪 خروج
+          </button>
+          <button type="button" class="btn btn-primary-action" id="end-day-btn">
+            🏁 إنهاء اليوم
+          </button>
+        </div>
+      </div>
+
+      <!-- بطاقة الصلاة القادمة والعد التنازلي -->
+      <section class="next-prayer-banner" id="next-prayer-card" aria-label="الصلاة القادمة والعد التنازلي">
+        <div class="next-prayer-info">
+          <div class="next-prayer-icon" id="next-prayer-icon" aria-hidden="true">🕌</div>
+          <div>
+            <div class="next-prayer-kicker">الصلاة القادمة</div>
+            <div class="next-prayer-title-row">
+              <strong class="next-prayer-name" id="next-prayer-name">الفجر</strong>
+              <span class="next-prayer-time" id="next-prayer-time">05:05 ص</span>
+              <span class="next-prayer-tomorrow hidden" id="next-prayer-tomorrow">غداً</span>
+            </div>
+            <div class="next-prayer-source" id="prayer-source-label">المصدر: مواقيت افتراضية</div>
+          </div>
+        </div>
+
+        <div class="next-prayer-countdown-box">
+          <span class="countdown-label">العد التنازلي</span>
+          <strong class="countdown-timer" id="next-prayer-countdown" dir="ltr">00:00:00</strong>
+          <span class="countdown-human" id="next-prayer-human">متبقي 0 ساعة و 0 دقيقة</span>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-sm" id="jump-prayer-settings-btn">
+          ⚙️ ضبط المواقيت
+        </button>
+      </section>
+
+      <!-- شريط الصراع التفاعلي (Tug of War Bar) -->
+      <section class="tug-section" aria-label="شريط الصراع بين قوة الإرادة والتسويف">
+        <div class="tug-labels">
+          <div class="tug-side tug-side-player">
+            <span class="side-dot player-dot"></span>
+            <span class="side-name">قوة الإرادة (أنت)</span>
+            <strong class="side-percent" id="willpower-percent-label">50%</strong>
+          </div>
+
+          <div class="battle-status-pill" id="battle-status-pill" data-tone="neutral">
+            نقطة التماس — المعركة متكافئة
+          </div>
+
+          <div class="tug-side tug-side-enemy">
+            <strong class="side-percent" id="enemy-percent-label">50%</strong>
+            <span class="side-name">التسويف والفتور (العدو)</span>
+            <span class="side-dot enemy-dot"></span>
+          </div>
+        </div>
+
+        <div class="tug-bar-wrapper" id="tug-bar-wrapper">
+          <div class="tug-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="tug-progressbar">
+            <div class="tug-fill-player" id="tug-fill-player" style="width: 50%"></div>
+            <div class="tug-clash-marker" id="tug-clash-marker" style="right: 50%" aria-hidden="true">⚡</div>
+            <div class="tug-fill-enemy" id="tug-fill-enemy" style="width: 50%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ملخص المؤشرات السريع -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">نقاط اليوم</span>
+          <strong class="stat-value" id="daily-score-value">0</strong>
+          <span class="stat-hint" id="daily-score-hint">بداية المعركة</span>
+        </div>
+
+        <div class="stat-box stat-box-rank">
+          <div class="stat-row-top">
+            <span class="stat-label">الرتبة الحالية</span>
+            <span class="xp-badge" id="total-xp-badge">0 XP</span>
+          </div>
+          <strong class="stat-value rank-value" id="rank-title-value">🛡️ مقاتل مبتدئ</strong>
+          <div class="rank-progress-track" aria-hidden="true">
+            <div class="rank-progress-fill" id="rank-progress-fill" style="width: 0%"></div>
+          </div>
+          <span class="stat-hint" id="rank-next-hint">متبقي 300 نقطة للرتبة التالية</span>
+        </div>
+
+        <div class="stat-box">
+          <span class="stat-label">سلسلة الانتصارات (Streak)</span>
+          <strong class="stat-value streak-value" id="streak-value">🔥 0 يوم</strong>
+          <span class="stat-hint">تزداد عند إنهاء اليوم بانتصار</span>
+        </div>
+
+        <div class="stat-box">
+          <span class="stat-label">جاهزية الجبهة</span>
+          <strong class="stat-value" id="frontline-summary-value">0/5 صلوات</strong>
+          <span class="stat-hint" id="boss-summary-hint">0/3 مهام كبرى</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== شبكة الأقسام الرئيسية ==================== -->
+    <main class="dashboard-grid">
+      <!-- العمود الأيمن: الصلوات + القرآن -->
+      <div class="dashboard-col">
+        <!-- 2. قسم الصلوات الخمس والأذكار -->
+        <section class="card priority-card" id="prayers-section" aria-labelledby="prayers-heading">
+          <div class="section-header">
+            <div>
+              <span class="priority-badge">⭐ الأولوية القصوى</span>
+              <h2 id="prayers-heading" class="section-title">الصلوات الخمس والأذكار</h2>
+            </div>
+            <div class="section-header-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="toggle-prayer-settings-btn" aria-expanded="false">
+                ⚙️ المواقيت
+              </button>
+              <span class="section-points" id="prayers-section-points">0 نقطة</span>
+            </div>
+          </div>
+
+          <!-- لوحة ضبط مواقيت الصلاة (تلقائي عبر AlAdhan API أو يدوي) -->
+          <div class="prayer-settings-panel hidden" id="prayer-settings-panel">
+            <div class="settings-panel-head">
+              <strong>🕌 ضبط مواقيت الصلاة</strong>
+              <span class="api-status-text" id="prayer-api-status"></span>
+            </div>
+
+            <div class="settings-auto-row">
+              <button type="button" class="btn btn-add btn-sm" id="fetch-geo-prayers-btn">
+                📍 تحديث تلقائي بموقعي
+              </button>
+              <form class="city-fetch-form" id="city-fetch-form">
+                <input type="text" id="prayer-city-input" class="text-input input-sm" placeholder="المدينة (مثال: Cairo)" />
+                <input type="text" id="prayer-country-input" class="text-input input-sm" placeholder="الدولة (مثال: Egypt)" />
+                <button type="submit" class="btn btn-ghost btn-sm" id="fetch-city-prayers-btn">🌐 جلب</button>
+              </form>
+            </div>
+
+            <form class="manual-times-form" id="manual-times-form">
+              <div class="manual-times-grid">
+                <label class="time-field">
+                  <span>الفجر</span>
+                  <input type="time" id="manual-time-fajr" class="text-input input-sm" required />
+                </label>
+                <label class="time-field">
+                  <span>الظهر</span>
+                  <input type="time" id="manual-time-dhuhr" class="text-input input-sm" required />
+                </label>
+                <label class="time-field">
+                  <span>العصر</span>
+                  <input type="time" id="manual-time-asr" class="text-input input-sm" required />
+                </label>
+                <label class="time-field">
+                  <span>المغرب</span>
+                  <input type="time" id="manual-time-maghrib" class="text-input input-sm" required />
+                </label>
+                <label class="time-field">
+                  <span>العشاء</span>
+                  <input type="time" id="manual-time-isha" class="text-input input-sm" required />
+                </label>
+              </div>
+              <div class="manual-times-actions">
+                <button type="submit" class="btn btn-primary-action btn-sm">💾 حفظ التعديل اليدوي</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="prayers-list" id="prayers-list"></div>
+
+          <div class="sub-divider">
+            <span>دروع الحماية اليومية (الأذكار والسنن)</span>
+          </div>
+
+          <div class="athkar-grid" id="athkar-grid"></div>
+        </section>
+
+        <!-- 3. قسم ورد القرآن (قراءة وحفظ) -->
+        <section class="card" aria-labelledby="quran-heading">
+          <div class="section-header">
+            <div>
+              <span class="category-badge">📖 غذاء الروح</span>
+              <h2 id="quran-heading" class="section-title">ورد القرآن الكريم</h2>
+            </div>
+            <span class="section-points" id="quran-section-points">0 نقطة</span>
+          </div>
+
+          <div class="quran-grid">
+            <!-- بطاقة القراءة -->
+            <div class="sub-card" id="quran-read-card">
+              <div class="sub-card-head">
+                <h3>📖 ورد القراءة</h3>
+                <span class="points-tag positive">+25 نقطة</span>
+              </div>
+
+              <div class="counter-control">
+                <span class="control-label">عدد الصفحات المقروءة اليوم</span>
+                <div class="counter-buttons">
+                  <button type="button" class="btn-counter" id="pages-dec-btn" aria-label="إنقاص صفحة">−1</button>
+                  <input
+                    type="number"
+                    min="0"
+                    max="604"
+                    id="quran-pages-input"
+                    class="counter-input"
+                    value="0"
+                    aria-label="عدد الصفحات المقروءة"
+                  />
+                  <button type="button" class="btn-counter" id="pages-inc-btn" aria-label="زيادة صفحة">+1</button>
+                  <button type="button" class="btn-counter btn-counter-accent" id="pages-inc5-btn" aria-label="زيادة 5 صفحات">+5</button>
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-toggle-complete" id="quran-read-complete-btn">
+                أتممت ورد القراءة اليوم (+25)
+              </button>
+            </div>
+
+            <!-- بطاقة الحفظ والمراجعة -->
+            <div class="sub-card" id="quran-memo-card">
+              <div class="sub-card-head">
+                <h3>🧠 الحفظ والمراجعة</h3>
+                <span class="points-tag positive">+30 نقطة</span>
+              </div>
+
+              <div class="field-group">
+                <label for="quran-new-memo-input">مقدار الحفظ الجديد</label>
+                <input
+                  type="text"
+                  id="quran-new-memo-input"
+                  class="text-input"
+                  placeholder="مثال: 5 آيات من سورة الكهف"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="quran-review-memo-input">مقدار المراجعة</label>
+                <input
+                  type="text"
+                  id="quran-review-memo-input"
+                  class="text-input"
+                  placeholder="مثال: ربع حزب أو وجهان"
+                />
+              </div>
+
+              <div class="rep-row">
+                <span class="control-label">عداد التكرار</span>
+                <div class="rep-controls">
+                  <button type="button" class="btn-counter" id="rep-dec-btn" aria-label="إنقاص التكرار">−1</button>
+                  <strong class="rep-count" id="quran-rep-count">0</strong>
+                  <button type="button" class="btn btn-rep-plus" id="rep-inc-btn">+1 للتكرار</button>
+                  <button type="button" class="btn-icon-muted" id="rep-reset-btn" title="تصفير العداد" aria-label="تصفير عداد التكرار">↺</button>
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-toggle-complete" id="quran-memo-complete-btn">
+                أتممت ورد الحفظ (+30)
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- العمود الأيسر: ساحة المعركة + السجل والتقارير -->
+      <div class="dashboard-col">
+        <!-- 4. قسم المهام اليومية (ساحة المعركة) -->
+        <section class="card" aria-labelledby="battlefield-heading">
+          <div class="section-header">
+            <div>
+              <span class="category-badge">🗡️ ساحة المعركة</span>
+              <h2 id="battlefield-heading" class="section-title">المهام اليومية ودرع الصمود</h2>
+            </div>
+            <span class="section-points" id="battlefield-section-points">0 نقطة</span>
+          </div>
+
+          <!-- أهم 3 مهام كبرى (Boss Fights) -->
+          <div class="battle-block">
+            <div class="block-header">
+              <h3>👹 أهم 3 مهام كبرى (Boss Fights)</h3>
+              <span class="points-tag gold">+40 / +20 / +10 نقطة</span>
+            </div>
+            <div class="boss-list" id="boss-list"></div>
+          </div>
+
+          <!-- مهام سريعة (Side Quests) -->
+          <div class="battle-block">
+            <div class="block-header">
+              <h3>⚡ مهام سريعة (Side Quests)</h3>
+              <span class="points-tag positive">+5 نقاط للمهمة</span>
+            </div>
+
+            <form class="add-quest-form" id="add-quest-form">
+              <input
+                type="text"
+                id="new-quest-input"
+                class="text-input"
+                placeholder="أضف مهمة سريعة (مثال: ترتيب المكتب 10 دقائق)..."
+                maxlength="100"
+              />
+              <button type="submit" class="btn btn-add">إضافة</button>
+            </form>
+
+            <ul class="quest-list" id="quest-list"></ul>
+          </div>
+
+          <!-- درع الصمود -->
+          <div class="battle-block">
+            <button type="button" class="resilience-shield-btn" id="resilience-shield-btn" aria-pressed="false">
+              <div class="shield-content">
+                <span class="shield-icon" aria-hidden="true">🛡️</span>
+                <div>
+                  <strong>درع الصمود</strong>
+                  <p>صمدت أمام المشتتات والسوشيال ميديا</p>
+                </div>
+              </div>
+              <span class="shield-badge" id="resilience-shield-badge">+25 نقطة</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 5. قسم السجل والتقارير البسيطة -->
+        <section class="card" aria-labelledby="log-heading">
+          <div class="section-header">
+            <div>
+              <span class="category-badge">📜 السجل الحربي</span>
+              <h2 id="log-heading" class="section-title">التقرير اليومي وسجل 7 أيام</h2>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="daily-note-input">أهم إنجاز أو درس اليوم</label>
+            <textarea
+              id="daily-note-input"
+              class="text-input note-textarea"
+              rows="2"
+              placeholder="اكتب خلاصة معركتك اليوم أو الدرس المستفاد..."
+            ></textarea>
+          </div>
+
+          <div class="penalty-rules-box" aria-label="قواعد الخصم عند إنهاء اليوم">
+            <div class="penalty-rules-title">⚔️ هجوم العدو عند عدم الإتمام (منتصف الليل أو الإنهاء اليدوي):</div>
+            <div class="penalty-rules-tags">
+              <span>صلاة غير مسجلة: <strong>-15</strong></span>
+              <span>ورد القراءة / الحفظ: <strong>-10</strong> لكل منهما</span>
+              <span>المهام الكبرى (1/2/3): <strong>-20 / -10 / -5</strong></span>
+              <span>مهمة سريعة غير منجزة: <strong>-5</strong></span>
+            </div>
+          </div>
+
+          <div class="sub-divider">
+            <span>سجل آخر 7 أيام</span>
+          </div>
+
+          <div class="history-list" id="history-list"></div>
+
+          <div class="footer-tools">
+            <button type="button" class="btn-text-danger" id="reset-all-btn">
+              إعادة ضبط جميع البيانات
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== نافذة تحذير وتأكيد إنهاء اليوم ==================== -->
+  <div class="modal-backdrop hidden" id="end-day-modal" role="dialog" aria-modal="true" aria-labelledby="end-day-modal-title">
+    <div class="modal-card modal-card-wide">
+      <h2 id="end-day-modal-title">⚠️ تحذير إنهاء اليوم واحتساب الخسائر</h2>
+      <p class="modal-subtitle">سيتم خصم نقاط الواجبات والمهام غير المكتملة قبل تسجيل نتيجة اليوم في السجل وتصفير المهام ليوم جديد.</p>
+
+      <div class="modal-penalties-section" id="modal-penalties-section">
+        <div class="modal-penalties-header">
+          <span>📋 بنود غير مكتملة سيتم خصمها:</span>
+          <strong class="penalty-total-pill" id="modal-penalty-pill">0 نقطة</strong>
+        </div>
+        <div class="modal-penalties-body" id="modal-penalties-body"></div>
+      </div>
+
+      <div class="modal-summary-grid modal-summary-grid-4">
+        <div class="modal-stat">
+          <span>النقاط الحالية</span>
+          <strong id="modal-base-score-val">0</strong>
+        </div>
+        <div class="modal-stat">
+          <span>إجمالي الخسائر</span>
+          <strong id="modal-penalty-val" class="text-danger">0</strong>
+        </div>
+        <div class="modal-stat">
+          <span>الصافي النهائي</span>
+          <strong id="modal-final-score-val">0</strong>
+        </div>
+        <div class="modal-stat">
+          <span>النتيجة والـ Streak</span>
+          <strong id="modal-result-val">صمود</strong>
+          <small id="modal-streak-val" class="modal-streak-sub">0 يوم</small>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="modal-note-input">أهم إنجاز أو درس اليوم (اختياري)</label>
+        <textarea id="modal-note-input" class="text-input note-textarea" rows="2" placeholder="سجّل كلمتك الأخيرة لهذا اليوم..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-end-day-btn">إلغاء والعودة</button>
+        <button type="button" class="btn btn-primary-action" id="confirm-end-day-btn">تأكيد إنهاء اليوم واحتساب الخسائر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة تأكيد إعادة ضبط الكل ==================== -->
+  <div class="modal-backdrop hidden" id="reset-modal" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-card">
+      <h2 id="reset-modal-title">⚠️ إعادة ضبط جميع البيانات</h2>
+      <p class="modal-subtitle">هل أنت متأكد من مسح جميع النقاط والرتبة وسجل الأيام السبعة والبدء من الصفر؟ لا يمكن التراجع عن هذه الخطوة.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-reset-btn">إلغاء</button>
+        <button type="button" class="btn btn-danger" id="confirm-reset-btn">نعم، امسح الكل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة مؤقت التركيز (Focus Timer) ==================== -->
+  <div class="modal-backdrop hidden" id="focus-modal" role="dialog" aria-modal="true" aria-labelledby="focus-modal-title">
+    <div class="modal-card focus-card">
+      <div class="focus-head">
+        <span class="focus-kicker">⚔️ وضع التركيز — مهمة واحدة فقط</span>
+        <button type="button" class="focus-close-btn" id="focus-close-btn" aria-label="إلغاء التركيز">✕</button>
+      </div>
+
+      <h2 id="focus-modal-title" class="focus-task-title">—</h2>
+      <p class="focus-first-step" id="focus-first-step">—</p>
+
+      <div class="focus-timer-wrap">
+        <div class="focus-timer" id="focus-timer" dir="ltr">25:00</div>
+        <div class="focus-progress" aria-hidden="true">
+          <div class="focus-progress-fill" id="focus-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="focus-presets" id="focus-presets" role="group" aria-label="مدة التركيز بالدقائق">
+        <span class="focus-presets-label">المدة (دقيقة):</span>
+      </div>
+
+      <div class="focus-actions">
+        <button type="button" class="btn btn-ghost" id="focus-cancel-btn">إلغاء التركيز</button>
+        <button type="button" class="btn btn-primary-action" id="focus-complete-btn">✓ أتممت المهمة الآن</button>
+      </div>
+
+      <p class="focus-hint" id="focus-hint">ركّز على أول خطوة فقط — وعند انتهاء المؤقت تُضاف النقاط تلقائياً.</p>
+    </div>
+  </div>
+
+  <!-- إشعار النقاط العائم -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

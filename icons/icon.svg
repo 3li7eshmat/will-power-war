@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="swordGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#1e293b" stroke-width="6"/>
+  <path d="M256 76 L402 134 V246 C402 344 338 416 256 446 C174 416 110 344 110 246 V134 Z"
+        fill="#0f172a" stroke="url(#shieldGrad)" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M256 112 L366 156 V244 C366 320 318 378 256 404 C194 378 146 320 146 244 V156 Z"
+        fill="url(#shieldGrad)" fill-opacity="0.16"/>
+  <!-- Crossed Energy Flame / Sword -->
+  <path d="M256 144 L286 246 L330 246 L246 364 L258 274 L214 274 Z"
+        fill="url(#swordGrad)" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+</svg>
